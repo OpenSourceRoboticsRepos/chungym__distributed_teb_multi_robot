@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!-- Copy of distributed_teb_demo/launch/move_base_recursive.launch with two extra args
+     (traj, prio) overriding TebLocalPlannerROS/include_obstacle_trajectory and prioritised_planning. -->
+<launch>
+<arg name="nr_of_robots" default="1"/>
+<arg name="robot_name_prefix" default="robot_"/>
+<arg name="global_frame" default="map"/>
+<arg name="traj" default="true"/>
+<arg name="prio" default="true"/>
+<arg name="robot_id" value="$(eval arg('nr_of_robots') - 1)"/>
+<arg name="robot_name" value="$(arg robot_name_prefix)$(arg robot_id)"/>
+<arg name="base_frame" default="$(arg robot_name)/base_footprint"/>
+<arg name="odom_topic" default="/$(arg robot_name)/odom"/>
+<group ns="$(arg robot_name)">
+  <node pkg="move_base" type="move_base" respawn="false" name="move_base" output="log">
+    <param name="controller_frequency" value="10.0"/>
+    <rosparam file="$(find distributed_teb_demo)/cfg/move_base_config/costmap_common_params.yaml" command="load" ns="global_costmap"/>
+    <rosparam file="$(find distributed_teb_demo)/cfg/move_base_config/costmap_common_params.yaml" command="load" ns="local_costmap"/>
+    <rosparam file="$(find distributed_teb_demo)/cfg/move_base_config/local_costmap_params.yaml" command="load"/>
+    <param name="local_costmap/global_frame" value="$(arg robot_name)/odom"/>
+    <param name="local_costmap/robot_base_frame" value="$(arg base_frame)"/>
+    <param name="local_costmap/obstacle_layer/front_laser/sensor_frame" value="$(arg robot_name)/base_laser_link"/>
+    <rosparam file="$(find distributed_teb_demo)/cfg/move_base_config/global_costmap_params.yaml" command="load"/>
+    <param name="global_costmap/global_frame" value="$(arg global_frame)"/>
+    <param name="global_costmap/robot_base_frame" value="$(arg base_frame)"/>
+    <rosparam file="$(find distributed_teb_demo)/cfg/move_base_config/teb_local_planner_params.yaml" command="load"/>
+    <param name="TebLocalPlannerROS/map_frame" value="$(arg global_frame)"/>
+    <param name="TebLocalPlannerROS/odom_topic" value="$(arg odom_topic)"/>
+    <param name="TebLocalPlannerROS/include_obstacle_trajectory" value="$(arg traj)"/>
+    <param name="TebLocalPlannerROS/prioritised_planning" value="$(arg prio)"/>
+    <param name="TebLocalPlannerROS/priority_rescheduling" value="$(arg prio)"/>
+  </node>
+  <include file="$(find msg_merger)/launch/msg_merger.launch"/>
+  <node pkg="tf" type="static_transform_publisher" name="fake_localizer"
+        args="0 0 0 0 0 0 1 $(arg global_frame) $(arg robot_name)/odom 100"/>
+</group>
+<include file="/ws/docker/launch/move_base_recursive_headless.launch" if="$(eval arg('robot_id') > 0)">
+  <arg name="nr_of_robots" value="$(arg robot_id)"/>
+  <arg name="robot_name_prefix" value="$(arg robot_name_prefix)"/>
+  <arg name="traj" value="$(arg traj)"/>
+  <arg name="prio" value="$(arg prio)"/>
+</include>
+</launch>

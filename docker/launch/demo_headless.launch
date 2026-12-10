@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- Headless version of distributed_teb_demo/launch/demo_move_base.launch:
+     map_server + stageros -g (no GUI) + one move_base/msg_merger per robot, no RViz.
+     traj / prio toggle the DTEB features (trajectory sharing, prioritised planning). -->
+<launch>
+  <arg name="room" default="warehouse008"/>
+  <arg name="nr_of_robots" default="8"/>
+  <arg name="traj" default="true"/>
+  <arg name="prio" default="true"/>
+  <arg name="world" default="$(find distributed_teb_demo)/cfg/maps/$(arg room)/stage.world"/>
+  <param name="/use_sim_time" value="true"/>
+  <include file="$(find distributed_teb_demo)/launch/map_server.launch">
+    <arg name="room" value="$(arg room)"/>
+  </include>
+  <node pkg="stage_ros" type="stageros" name="stageros" required="true"
+        args="-g $(arg world)" output="log"/>
+  <include file="/ws/docker/launch/move_base_recursive_headless.launch">
+    <arg name="nr_of_robots" value="$(arg nr_of_robots)"/>
+    <arg name="traj" value="$(arg traj)"/>
+    <arg name="prio" value="$(arg prio)"/>
+  </include>
+</launch>
